@@ -69,16 +69,22 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleSelectDemo = (account: DemoAccount) => {
+  const handleSelectDemo = async (account: DemoAccount) => {
     setPhone(account.phone);
     setPin(account.pin);
     setError(null);
     setIsSubmitting(true);
-    login(account.phone, account.pin).catch((err: any) => {
-      setError(err?.message || 'Erreur de connexion');
-      setPin('');
-      setIsSubmitting(false);
-    });
+    try {
+      await login(account.rawPhone, account.pin);
+    } catch {
+      try {
+        await login(account.phone, account.pin);
+      } catch (err: any) {
+        setError(err?.message || 'Erreur de connexion');
+        setPin('');
+        setIsSubmitting(false);
+      }
+    }
   };
 
   const hasDemo = demoAccounts.length > 0;
