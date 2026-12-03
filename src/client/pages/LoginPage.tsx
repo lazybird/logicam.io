@@ -16,7 +16,7 @@ interface DemoAccount {
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
-  const [phone, setPhone] = useState('77 123 45 67');
+  const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -163,7 +163,7 @@ export const LoginPage: React.FC = () => {
         {demoAccounts.length > 0 && (
           <div className="border-t border-[#334155] pt-4 flex flex-col gap-2">
             <span className="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant text-center">
-              Accès Rapide Démo (PIN : 1234)
+              Accès Rapide Démo
             </span>
             <div className="grid grid-cols-2 gap-2">
               {demoAccounts.map((acc) => (

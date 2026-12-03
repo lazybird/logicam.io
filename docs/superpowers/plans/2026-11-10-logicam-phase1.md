@@ -45,7 +45,7 @@
 │   │   │   ├── index.ts            # Connexion Pool PostgreSQL + instance Drizzle
 │   │   │   ├── schema.ts           # Tables Drizzle (organizations, teams, users, tractors, trailers, couplings...)
 │   │   │   ├── migrate.ts          # Initialisation idempotente du schéma SQL (CREATE TABLE IF NOT EXISTS)
-│   │   │   └── seed.ts             # Seed idempotent (Organisations WAL & SOYAK, équipes, comptes démo + import Excel)
+│   │   │   └── seed.ts             # Seed idempotent (Organisations fictives de démonstration, équipes, comptes démo + import Excel)
 │   │   ├── auth/
 │   │   │   ├── pin.ts              # Normalisation téléphone + hachage/vérification PIN (crypto.scryptSync)
 │   │   │   └── middleware.ts       # Middleware Hono (session cookie/token + résolution tenant actif)
@@ -228,27 +228,27 @@ import path from 'node:path';
 import { parseTrucksExcelFile } from '../src/server/services/excelImporter';
 
 describe('Excel Importer on LISTE DE CAMIONS.xlsx', () => {
-  it('extracts all 146 truck combinations for WEST AFRICA LOGISTICS and SOYAK', async () => {
+  it('extracts all 146 truck combinations for DÉMO TRANSPORTS A and DÉMO LOGISTIQUE B', async () => {
     const filePath = path.resolve(process.cwd(), '.dev/Sample data/LISTE DE CAMIONS.xlsx');
     const rows = await parseTrucksExcelFile(filePath);
     expect(rows.length).toBe(146);
     expect(rows[0]).toEqual({
       orderNumber: '#ORD-0001',
-      organizationName: 'WEST AFRICA LOGISTICS',
-      tractorPlate: '5895 CAT',
-      trailerPlate: '5910 CAT',
+      organizationName: 'DÉMO TRANSPORTS A',
+      tractorPlate: 'DEMO-T-101',
+      trailerPlate: 'DEMO-R-201',
       trailerType: 'BENNE',
     });
     const orgs = new Set(rows.map((r) => r.organizationName));
-    expect(orgs.has('WEST AFRICA LOGISTICS')).toBe(true);
-    expect(orgs.has('SOYAK')).toBe(true);
+    expect(orgs.has('DÉMO TRANSPORTS A')).toBe(true);
+    expect(orgs.has('DÉMO LOGISTIQUE B')).toBe(true);
   });
 });
 ```
 
 - [ ] **Step 2: Implémenter `src/server/services/excelImporter.ts`, `src/server/db/schema.ts`, `src/server/db/migrate.ts` et `src/server/db/seed.ts`**
 
-Implémenter le parseur ExcelJS (supportant un chemin de fichier ou un Buffer d'upload) ainsi que la création idempotente des tables PostgreSQL et le seed initial (Super Admin `0000000000` / PIN `1234`, Org Admin WAL `771234567` / PIN `1234`, Org Admin SOYAK `772223344` / PIN `1234`, Agent Terrain `789876543` / PIN `1234`, plus les 146 ensembles tracteur/remorque/attelage issus du fichier Excel).
+Implémenter le parseur ExcelJS (supportant un chemin de fichier ou un Buffer d'upload) ainsi que la création idempotente des tables PostgreSQL et le seed initial (Super Admin `0000000000` / PIN `1234`, Org Admin WAL `771234567` / PIN `1234`, Org Admin DÉMO LOGISTIQUE B `772223344` / PIN `1234`, Agent Terrain `789876543` / PIN `1234`, plus les 146 ensembles tracteur/remorque/attelage issus du fichier Excel).
 
 - [ ] **Step 3: Vérifier le test `tests/excel-importer.test.ts`**
 
@@ -332,7 +332,7 @@ Gérer le token de session, l'organisation active (`currentOrg`), la bascule d'o
 
 - [ ] **Step 2: Créer `LoginPage.tsx` et `PinKeypad.tsx` fidèles à `connexion_logicam.io_fr/code.html`**
 
-Implémenter le champ Téléphone, les 4 indicateurs visuels du code PIN, le pavé numérique tactile 3x4 en `JetBrains Mono`, la soumission automatique au 4ème chiffre, et un sélecteur d'accès rapide démo (Super Admin, Admin WAL, Admin SOYAK, Agent Terrain) pour faciliter les tests.
+Implémenter le champ Téléphone, les 4 indicateurs visuels du code PIN, le pavé numérique tactile 3x4 en `JetBrains Mono`, la soumission automatique au 4ème chiffre, et un sélecteur d'accès rapide démo (Super Admin, Admin A, Admin B, Agent Terrain) pour faciliter les tests.
 
 - [ ] **Step 3: Créer `Layout.tsx`, `FleetDashboard.tsx` et `CouplingModal.tsx` fidèles à `dashboard_op_rateur_fr/code.html`**
 

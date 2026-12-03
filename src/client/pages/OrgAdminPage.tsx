@@ -89,7 +89,7 @@ export const OrgAdminPage: React.FC = () => {
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('MEMBER');
   const [newTeamId, setNewTeamId] = useState('');
-  const [newPin, setNewPin] = useState('1234');
+  const [newPin, setNewPin] = useState('');
   const [submittingMember, setSubmittingMember] = useState(false);
 
   // Équipe sélectionnée dans l'onglet Équipes & Permissions
@@ -114,7 +114,7 @@ export const OrgAdminPage: React.FC = () => {
 
   // Modale de réinitialisation PIN
   const [resetPinMember, setResetPinMember] = useState<MemberItem | null>(null);
-  const [newMemberPin, setNewMemberPin] = useState('1234');
+  const [newMemberPin, setNewMemberPin] = useState('');
   const [resettingPin, setResettingPin] = useState(false);
 
   // Gestion de la touche Échap pour fermer les modales
@@ -208,14 +208,14 @@ export const OrgAdminPage: React.FC = () => {
         email: newEmail.trim() || undefined,
         role: newRole,
         teamId: newTeamId || undefined,
-        pin: newPin.trim() || '1234',
+        pin: newPin.trim(),
       });
 
       setNewFirstName('');
       setNewLastName('');
       setNewPhone('');
       setNewEmail('');
-      setNewPin('1234');
+      setNewPin('');
       setIsAddMemberOpen(false);
       loadData();
     } catch (err: any) {
@@ -239,7 +239,7 @@ export const OrgAdminPage: React.FC = () => {
   // Réinitialisation code PIN membre
   const handleOpenResetPin = (m: MemberItem) => {
     setResetPinMember(m);
-    setNewMemberPin('1234');
+    setNewMemberPin('');
   };
 
   const handleConfirmResetPin = async (e: React.FormEvent) => {
@@ -1134,7 +1134,10 @@ export const OrgAdminPage: React.FC = () => {
                   maxLength={4}
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value)}
-                  placeholder="1234"
+                  required
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  placeholder="4 chiffres"
                   className="w-full bg-[#020617] border border-[#334155] rounded py-1.5 px-2.5 text-on-surface focus:outline-none"
                 />
               </div>
@@ -1322,7 +1325,7 @@ export const OrgAdminPage: React.FC = () => {
                   maxLength={4}
                   value={newMemberPin}
                   onChange={(e) => setNewMemberPin(e.target.value.replace(/\D/g, ''))}
-                  placeholder="1234"
+                  placeholder="4 chiffres"
                   required
                   autoFocus
                   className="w-full bg-[#020617] border border-[#334155] rounded py-2 px-3 text-center text-lg tracking-widest text-on-surface focus:outline-none focus:border-[#ff8c00]"

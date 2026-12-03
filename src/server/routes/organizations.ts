@@ -14,7 +14,8 @@ import {
   garages,
 } from '../db/schema.js';
 import { DEFAULT_INCIDENT_CATALOG } from '../../shared/incident-catalog.js';
-import { hashPin, normalizePhone } from '../auth/pin.js';
+import { hashPin, normalizePhone, validateNewPin } from '../auth/pin.js';
+import { isDemoMode } from '../config.js';
 import {
   authMiddleware,
   requireSuperAdmin,
@@ -112,6 +113,13 @@ organizationsRouter.post('/', async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body || !body.name) {
     return c.json({ error: 'Le nom de l’organisation est obligatoire' }, 400);
+  }
+
+  if (body.admin?.phone) {
+    const pinError = validateNewPin(body.admin.pin, { allowWeak: isDemoMode() });
+    if (pinError) {
+      return c.json({ error: pinError }, 400);
+    }
   }
 
   const name = String(body.name).trim();
@@ -239,7 +247,7 @@ organizationsRouter.post('/', async (c) => {
   // 4. Création optionnelle d'un administrateur initial
   if (body.admin?.phone) {
     const normPhone = normalizePhone(String(body.admin.phone));
-    const pin = body.admin.pin ? String(body.admin.pin).trim() : '1234';
+    const pin = String(body.admin.pin).trim();
 
     await db.insert(users).values({
       organizationId: newOrg.id,

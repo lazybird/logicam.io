@@ -57,7 +57,7 @@ export const SuperAdminOrgs: React.FC<SuperAdminOrgsProps> = ({ onManageOrg }) =
   const [adminLastName, setAdminLastName] = useState('');
   const [adminPhone, setAdminPhone] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
-  const [adminPin, setAdminPin] = useState('1234');
+  const [adminPin, setAdminPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -110,7 +110,7 @@ export const SuperAdminOrgs: React.FC<SuperAdminOrgsProps> = ({ onManageOrg }) =
               lastName: adminLastName.trim() || newOrgName.trim(),
               phone: adminPhone.trim(),
               email: adminEmail.trim() || undefined,
-              pin: adminPin.trim() || '1234',
+              pin: adminPin.trim(),
             }
           : undefined,
       });
@@ -120,7 +120,7 @@ export const SuperAdminOrgs: React.FC<SuperAdminOrgsProps> = ({ onManageOrg }) =
       setAdminLastName('');
       setAdminPhone('');
       setAdminEmail('');
-      setAdminPin('1234');
+      setAdminPin('');
       setIsCreateOpen(false);
       loadData();
     } catch (err: any) {
@@ -259,8 +259,8 @@ export const SuperAdminOrgs: React.FC<SuperAdminOrgsProps> = ({ onManageOrg }) =
               ) : (
                 filteredOrgs.map((org, index) => {
                   const initial = org.name[0]?.toUpperCase() || 'O';
-                  const isWal = org.name.toLowerCase().includes('west africa');
-                  const avatarColor = isWal
+                  const isPrimaryAvatar = index % 2 === 0;
+                  const avatarColor = isPrimaryAvatar
                     ? 'text-primary border-primary/40 bg-primary/10'
                     : 'text-[#6366F1] border-[#6366F1]/40 bg-[#6366F1]/10';
 
@@ -430,7 +430,7 @@ export const SuperAdminOrgs: React.FC<SuperAdminOrgsProps> = ({ onManageOrg }) =
                     maxLength={4}
                     value={adminPin}
                     onChange={(e) => setAdminPin(e.target.value)}
-                    placeholder="Code PIN à 4 chiffres (défaut : 1234)"
+                    placeholder="Code PIN à 4 chiffres (obligatoire)"
                     className="bg-[#020617] border border-[#334155] rounded py-1.5 px-2.5 text-on-surface focus:outline-none"
                   />
                 </div>

@@ -18,8 +18,20 @@ import {
 import { hashPin, normalizePhone } from '../auth/pin.js';
 import type { VehicleStatus, TrailerType } from '../../shared/types.js';
 import { DEFAULT_INCIDENT_CATALOG } from '../../shared/incident-catalog.js';
+import { isDemoMode, getDemoPin } from '../config.js';
+import { DEMO_ORGS, DEMO_USERS, type DemoOrgKey } from './demo-accounts.js';
 
+/**
+ * Seed de démonstration (données 100 % fictives).
+ * Ne s'exécute QUE si DEMO_MODE=true ou NODE_ENV=demo : en production,
+ * la base ne reçoit jamais de comptes ni de flotte factices.
+ */
 export async function ensureSeedData(): Promise<void> {
+  if (!isDemoMode()) {
+    console.log('ℹ️ Seed de démonstration désactivé (DEMO_MODE != true). Aucune donnée fictive insérée.');
+    return;
+  }
+
   // S'assurer que le schéma de tables existe
   await ensureSchema();
 
@@ -30,25 +42,17 @@ export async function ensureSeedData(): Promise<void> {
     return;
   }
 
-  console.log('🌱 Démarrage de l’initialisation des données locales fictives (Mock Seed)...');
+  console.log('🌱 Démarrage de l’initialisation des données de démonstration fictives (Demo Seed)...');
 
   // 2. Création des Organisations fictives
   const [sahelTrans] = await db
     .insert(organizations)
-    .values({
-      name: 'SAHEL TRANS EXPRESS (LOCAL)',
-      slug: 'sahel-trans-local',
-      subscriptionStatus: 'active',
-    })
+    .values({ ...DEMO_ORGS.sahel, subscriptionStatus: 'active' })
     .returning();
 
   const [dakarLogistics] = await db
     .insert(organizations)
-    .values({
-      name: 'DAKAR LOGISTICS MOCK (LOCAL)',
-      slug: 'dakar-logistics-local',
-      subscriptionStatus: 'active',
-    })
+    .values({ ...DEMO_ORGS.dakar, subscriptionStatus: 'active' })
     .returning();
 
   // 3. Configuration des Équipes pour chaque organisation
@@ -136,62 +140,28 @@ export async function ensureSeedData(): Promise<void> {
     }
   }
 
-  // 4. Utilisateurs locaux par défaut (Code PIN 1234)
-  const defaultPinHash = hashPin('1234');
+  // 4. Utilisateurs de démonstration (PIN = DEMO_PIN, 1234 par défaut — mode démo uniquement)
+  const demoPinHash = hashPin(getDemoPin());
+  const orgIds: Record<DemoOrgKey, string> = { sahel: sahelTrans.id, dakar: dakarLogistics.id };
 
-  // Super Admin (sans organisation spécifique)
-  await db.insert(users).values({
-    organizationId: null,
-    phone: normalizePhone('+221770000000'),
-    email: 'admin.local@logicam.dev',
-    pinHash: defaultPinHash,
-    firstName: 'Sylvain',
-    lastName: 'SuperAdmin (Local)',
-    role: 'SUPER_ADMIN',
-    status: 'active',
-  });
-
-  // Admin Sahel Trans
-  await db.insert(users).values({
-    organizationId: sahelTrans.id,
-    phone: normalizePhone('+221771234567'),
-    email: 'admin@saheltrans.local',
-    pinHash: defaultPinHash,
-    firstName: 'Mamadou',
-    lastName: 'Ba (Admin Sahel)',
-    role: 'ORG_ADMIN',
-    status: 'active',
-  });
-
-  // Agent Terrain Sahel Trans
-  await db.insert(users).values({
-    organizationId: sahelTrans.id,
-    teamId: sahelTeams['Terrain'],
-    phone: normalizePhone('+221789876543'),
-    email: 'terrain@saheltrans.local',
-    pinHash: defaultPinHash,
-    firstName: 'Fatou',
-    lastName: 'Sow (Terrain Sahel)',
-    role: 'MEMBER',
-    status: 'active',
-  });
-
-  // Admin Dakar Logistics Mock
-  await db.insert(users).values({
-    organizationId: dakarLogistics.id,
-    phone: normalizePhone('+221772223344'),
-    email: 'admin@dakarlogistics.local',
-    pinHash: defaultPinHash,
-    firstName: 'Ousmane',
-    lastName: 'Cissé (Admin Dakar Log)',
-    role: 'ORG_ADMIN',
-    status: 'active',
-  });
+  for (const demoUser of DEMO_USERS) {
+    await db.insert(users).values({
+      organizationId: demoUser.org ? orgIds[demoUser.org] : null,
+      teamId: demoUser.teamName && demoUser.org === 'sahel' ? sahelTeams[demoUser.teamName] : undefined,
+      phone: normalizePhone(demoUser.rawPhone),
+      email: demoUser.email,
+      pinHash: demoPinHash,
+      firstName: demoUser.firstName,
+      lastName: demoUser.lastName,
+      role: demoUser.role,
+      status: 'active',
+    });
+  }
 
   // 5. Catégories de pannes & Sujets de maintenance par défaut (Référentiel complet)
   const defaultGarages = [
-    { name: 'Atelier Mock Bel-Air', location: 'Zone Industrielle Bel-Air, Dakar', contactPhone: '+221338111111' },
-    { name: 'Garage Test Diamniadio', location: 'Pôle Urbain Diamniadio', contactPhone: '+221338222222' },
+    { name: 'Atelier Démo Bel-Air', location: 'Zone Industrielle Bel-Air, Dakar', contactPhone: '+221770001111' },
+    { name: 'Garage Démo Diamniadio', location: 'Pôle Urbain Diamniadio', contactPhone: '+221770002222' },
   ];
 
   for (const org of [sahelTrans, dakarLogistics]) {
@@ -216,11 +186,11 @@ export async function ensureSeedData(): Promise<void> {
     }
   }
 
-  // 6. Flotte fictive locale (12 ensembles pour Sahel Trans + 8 ensembles pour Dakar Logistics)
+  // 6. Flotte fictive de démonstration (12 ensembles pour Démo Transports Sahel + 8 pour Démo Logistique Dakar)
   const mockVehicles = [
-    // Flotte Sahel Trans Express (12 ensembles)
+    // Flotte Démo Transports Sahel (12 ensembles)
     { org: sahelTrans, prefix: 'ST', count: 12, brands: ['MERCEDES ACTROS', 'MAN TGX', 'VOLVO FH16'] },
-    // Flotte Dakar Logistics (8 ensembles)
+    // Flotte Démo Logistique Dakar (8 ensembles)
     { org: dakarLogistics, prefix: 'DL', count: 8, brands: ['SCANIA R500', 'RENAULT T-HIGH'] },
   ];
 
@@ -230,8 +200,8 @@ export async function ensureSeedData(): Promise<void> {
     console.log(`🚛 Création de ${fleetConfig.count} ensembles fictifs pour ${fleetConfig.org.name}...`);
 
     for (let i = 1; i <= fleetConfig.count; i++) {
-      const tractorPlate = `LOCAL-${fleetConfig.prefix}-${String(100 + i)}`;
-      const trailerPlate = `LOCAL-REM-${fleetConfig.prefix}-${String(200 + i)}`;
+      const tractorPlate = `DEMO-${fleetConfig.prefix}-${String(100 + i)}`;
+      const trailerPlate = `DEMO-REM-${fleetConfig.prefix}-${String(200 + i)}`;
       const brand = fleetConfig.brands[(i - 1) % fleetConfig.brands.length];
       const trailerType: TrailerType = i % 3 === 0 ? 'PLATEAU' : i % 3 === 1 ? 'BENNE' : 'CITERNE';
 
@@ -281,7 +251,7 @@ export async function ensureSeedData(): Promise<void> {
       // 4. Attelage actif
       await db.insert(couplings).values({
         organizationId: fleetConfig.org.id,
-        orderNumber: `#ORD-LOCAL-${String(orderIndex).padStart(4, '0')}`,
+        orderNumber: `#ORD-DEMO-${String(orderIndex).padStart(4, '0')}`,
         tractorId: insertedTractor.id,
         trailerId: insertedTrailer.id,
         isActive: true,
@@ -293,7 +263,7 @@ export async function ensureSeedData(): Promise<void> {
     }
   }
 
-  console.log('✅ Mock Seed LogiCam local terminé avec succès.');
+  console.log('✅ Demo Seed LogiCam terminé avec succès.');
 }
 
 // Exécution directe en CLI

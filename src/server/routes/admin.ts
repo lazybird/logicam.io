@@ -9,7 +9,8 @@ import {
   breakdownCategories,
   garages,
 } from '../db/schema.js';
-import { hashPin, normalizePhone } from '../auth/pin.js';
+import { hashPin, normalizePhone, validateNewPin } from '../auth/pin.js';
+import { isDemoMode } from '../config.js';
 import {
   authMiddleware,
   requireCapability,
@@ -140,8 +141,13 @@ adminRouter.post('/members', requireCapability('members:manage'), async (c) => {
     return c.json({ error: 'Prénom, nom et numéro de téléphone obligatoires' }, 400);
   }
 
+  const pinError = validateNewPin(body.pin, { allowWeak: isDemoMode() });
+  if (pinError) {
+    return c.json({ error: pinError }, 400);
+  }
+
   const phone = normalizePhone(String(body.phone));
-  const pin = body.pin ? String(body.pin).trim() : '1234';
+  const pin = String(body.pin).trim();
 
   // Vérifier l'unicité du téléphone
   const [existing] = await db.select().from(users).where(eq(users.phone, phone)).limit(1);
@@ -195,6 +201,13 @@ adminRouter.patch('/members/:id', requireCapability('members:manage'), async (c)
 
   if (!body) {
     return c.json({ error: 'Données requises' }, 400);
+  }
+
+  if (body.pin) {
+    const pinError = validateNewPin(body.pin, { allowWeak: isDemoMode() });
+    if (pinError) {
+      return c.json({ error: pinError }, 400);
+    }
   }
 
   const updateData: {

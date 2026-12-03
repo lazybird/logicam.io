@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { app } from './app.js';
 import { ensureSchema } from './db/migrate.js';
 import { ensureSeedData } from './db/seed.js';
+import { ensureBootstrapAdmin } from './db/bootstrap.js';
 
 dotenv.config();
 
@@ -17,6 +18,7 @@ async function bootstrap() {
     console.log('🔄 Initialisation de la base de données...');
     await ensureSchema();
     await ensureSeedData();
+    await ensureBootstrapAdmin();
   } catch (err) {
     console.error('⚠️ Avertissement : échec lors de l’initialisation DB :', err);
   }
