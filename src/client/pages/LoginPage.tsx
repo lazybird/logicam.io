@@ -99,12 +99,8 @@ export const LoginPage: React.FC = () => {
         }}
       />
 
-      {/* Carte principale d'authentification (2 colonnes sur desktop quand la démo est active) */}
-      <div
-        className={`w-full ${
-          hasDemo ? 'max-w-md md:max-w-3xl' : 'max-w-md'
-        } p-4 md:p-6 bg-surface border border-[#334155] rounded-xl flex flex-col gap-3 md:gap-4 relative z-10 shadow-2xl`}
-      >
+      {/* Carte principale d'authentification (centrée, 1 colonne) */}
+      <div className="w-full max-w-md p-5 md:p-6 bg-surface border border-[#334155] rounded-xl flex flex-col gap-4 relative z-10 shadow-2xl">
         {/* En-tête */}
         <div className="text-center flex flex-col items-center gap-1">
           <div className="inline-flex items-center gap-2">
@@ -124,58 +120,56 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        <div className={`grid gap-3 md:gap-6 ${hasDemo ? 'md:grid-cols-2' : ''}`}>
-          {/* Connexion rapide démo (compte unique) : en premier sur mobile, à droite sur desktop */}
-          {hasDemo && (
-            <div className="order-1 md:order-2 flex flex-col justify-center gap-2 md:border-l md:border-[#334155] md:pl-6">
-              <button
-                type="button"
-                onClick={handleQuickDemo}
-                disabled={isSubmitting}
-                data-testid="quick-demo-login"
-                className="w-full bg-[#1c263f] hover:bg-[#243150] active:scale-[0.99] border border-[#334155] text-slate-100 font-sans font-semibold text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8c00] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? 'Connexion en cours...' : 'Accès démo rapide'}
-              </button>
-              <p className="font-sans text-xs text-slate-400 text-center">
-                Compte de démonstration administrateur
-              </p>
-            </div>
-          )}
+        {/* Formulaire */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
+          {/* Champ Téléphone */}
+          <div className="relative">
+            <label className="sr-only font-sans" htmlFor="phone">
+              Numéro de téléphone
+            </label>
+            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              id="phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Téléphone (77 123 45 67)"
+              disabled={isSubmitting}
+              className="w-full bg-[#020617] border border-[#334155] rounded-lg focus:outline-none focus:border-[#ff8c00] focus-visible:ring-2 focus-visible:ring-[#ff8c00]/40 pl-10 pr-3 py-2.5 font-mono text-sm text-on-surface placeholder:text-slate-400 transition-colors"
+            />
+          </div>
 
-          {/* Formulaire */}
-          <form onSubmit={handleSubmit} className="order-2 md:order-1 flex flex-col gap-2.5">
-            {/* Champ Téléphone */}
-            <div className="relative">
-              <label className="sr-only font-sans" htmlFor="phone">
-                Numéro de téléphone
-              </label>
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Téléphone (77 123 45 67)"
-                disabled={isSubmitting}
-                className="w-full bg-[#020617] border border-[#334155] rounded-lg focus:outline-none focus:border-[#ff8c00] focus-visible:ring-2 focus-visible:ring-[#ff8c00]/40 pl-10 pr-3 py-2.5 font-mono text-sm text-on-surface placeholder:text-slate-400 transition-colors"
-              />
-            </div>
+          {/* Saisie PIN */}
+          <PinKeypad pin={pin} onChange={handlePinChange} disabled={isSubmitting} />
 
-            {/* Saisie PIN */}
-            <PinKeypad pin={pin} onChange={handlePinChange} disabled={isSubmitting} />
+          {/* Bouton de Connexion */}
+          <button
+            type="submit"
+            disabled={isSubmitting || pin.length < 4}
+            className="w-full bg-[#ff8c00] hover:bg-[#ff8c00]/90 active:scale-[0.99] text-[#0f172a] font-sans font-semibold text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8c00] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogIn className="w-4 h-4" />
+            {isSubmitting ? 'Connexion en cours...' : 'Se connecter'}
+          </button>
+        </form>
 
-            {/* Bouton de Connexion */}
+        {/* Connexion rapide démo (centrée en bas) */}
+        {hasDemo && (
+          <div className="flex flex-col items-center gap-2 pt-3 border-t border-slate-800">
             <button
-              type="submit"
-              disabled={isSubmitting || pin.length < 4}
-              className="w-full bg-[#ff8c00] hover:bg-[#ff8c00]/90 active:scale-[0.99] text-[#0f172a] font-sans font-semibold text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8c00] disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              onClick={handleQuickDemo}
+              disabled={isSubmitting}
+              data-testid="quick-demo-login"
+              className="w-full bg-[#1c263f] hover:bg-[#243150] active:scale-[0.99] border border-[#334155] text-slate-100 font-sans font-semibold text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8c00] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <LogIn className="w-4 h-4" />
-              {isSubmitting ? 'Connexion en cours...' : 'Se connecter'}
+              {isSubmitting ? 'Connexion en cours...' : 'Accès démo rapide'}
             </button>
-          </form>
-        </div>
+            <p className="font-sans text-xs text-slate-400 text-center">
+              Compte de démonstration administrateur
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
