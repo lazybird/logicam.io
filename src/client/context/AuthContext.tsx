@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, storage } from '../lib/api';
+import { identify, track } from '../lib/analytics';
 import type { Capability, OrganizationDTO, PreferenceKey, UserDTO } from '../../shared/types';
 import { hasCapability } from '../../shared/permissions';
 
@@ -74,6 +75,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setCurrentOrg(res.currentOrganization);
       setOrganizations(res.organizations || []);
+      identify(res.user.id, { role: res.user.role });
+      track('login');
     } finally {
       setIsLoading(false);
     }
