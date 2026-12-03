@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, LogIn, Lock, AlertCircle } from 'lucide-react';
+import { Phone, LogIn, Lock, AlertCircle, Rocket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PinKeypad } from '../components/PinKeypad';
 import { api } from '../lib/api';
@@ -83,6 +83,11 @@ export const LoginPage: React.FC = () => {
 
   const hasDemo = demoAccounts.length > 0;
 
+  // Connexion rapide : premier compte démo disponible (le endpoint n'existe qu'en DEMO_MODE=true)
+  const handleQuickDemo = () => {
+    if (demoAccounts.length > 0) handleSelectDemo(demoAccounts[0]);
+  };
+
   return (
     <div className="min-h-[100dvh] bg-[#0b1326] text-on-surface flex flex-col items-center justify-center p-3 md:p-4 relative overflow-hidden">
       {/* Texture industrielle d'arrière-plan */}
@@ -120,8 +125,18 @@ export const LoginPage: React.FC = () => {
           {/* Comptes de démo en 1 clic : en premier sur mobile, à droite sur desktop */}
           {hasDemo && (
             <div className="order-1 md:order-2 flex flex-col justify-center gap-2 md:border-l md:border-[#334155] md:pl-6">
+              <button
+                type="button"
+                onClick={handleQuickDemo}
+                disabled={isSubmitting}
+                data-testid="quick-demo-login"
+                className="w-full bg-[#ff8c00] hover:bg-[#ff8c00]/90 active:scale-[0.99] text-black font-mono font-semibold text-sm py-2.5 rounded flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(255,140,0,0.3)]"
+              >
+                <Rocket className="w-4 h-4" />
+                {isSubmitting ? 'Connexion en cours...' : 'Connexion Rapide Démo'}
+              </button>
               <span className="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant text-center">
-                Accès rapide démo
+                ou choisir un compte démo
               </span>
               <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
                 {demoAccounts.map((acc) => (
