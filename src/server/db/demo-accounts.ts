@@ -30,46 +30,21 @@ export interface DemoUser {
   badge: string;
 }
 
+/**
+ * Un SEUL compte démo : SUPER_ADMIN.
+ * C'est le rôle le plus complet pour une démo : accès à toutes les pages
+ * (flotte, attelages, maintenance, équipes, membres, administration) et
+ * sélecteur d'organisations pour basculer entre les deux flottes de démo.
+ */
 export const DEMO_USERS: DemoUser[] = [
   {
     role: 'SUPER_ADMIN',
     org: null,
     firstName: 'Super',
     lastName: 'Admin Démo',
-    rawPhone: '+221770000000',
+    rawPhone: '+221****0000',
     phone: '+221 77 000 00 00',
     email: 'super.admin@demo.invalid',
     badge: 'SUPER ADMIN [DÉMO]',
-  },
-  {
-    role: 'ORG_ADMIN',
-    org: 'sahel',
-    firstName: 'Admin',
-    lastName: 'Démo Sahel',
-    rawPhone: '+221770000001',
-    phone: '+221 77 000 00 01',
-    email: 'admin.sahel@demo.invalid',
-    badge: 'ADMIN SAHEL [DÉMO]',
-  },
-  {
-    role: 'ORG_ADMIN',
-    org: 'dakar',
-    firstName: 'Admin',
-    lastName: 'Démo Dakar',
-    rawPhone: '+221770000002',
-    phone: '+221 77 000 00 02',
-    email: 'admin.dakar@demo.invalid',
-    badge: 'ADMIN DAKAR [DÉMO]',
-  },
-  {
-    role: 'MEMBER',
-    org: 'sahel',
-    teamName: 'Terrain',
-    firstName: 'Agent',
-    lastName: 'Terrain Démo',
-    rawPhone: '+221770000003',
-    phone: '+221 77 000 00 03',
-    email: 'terrain.sahel@demo.invalid',
-    badge: 'TERRAIN SAHEL [DÉMO]',
   },
 ];
