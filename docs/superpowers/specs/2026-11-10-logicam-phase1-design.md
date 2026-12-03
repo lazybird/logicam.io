@@ -9,7 +9,7 @@
 
 ## 1. Contexte et Objectifs
 
-**LogiCam.io** est une plateforme SaaS multi-tenant destinée aux transporteurs routiers et gestionnaires de flotte (ex. *West Africa Logistics*, *SOYAK*). Elle permet de piloter en temps réel l'état d'un parc de tracteurs et de remorques, de suivre les attelages actifs et leur historique, de gérer les équipes opérationnelles avec une politique fine de permissions (héritée et modernisée depuis le projet *Vazy*), et de déclarer rapidement les pannes et incidents.
+**LogiCam.io** est une plateforme SaaS multi-tenant destinée aux transporteurs routiers et gestionnaires de flotte (ex. *Démo Transports A*, *DÉMO LOGISTIQUE B*). Elle permet de piloter en temps réel l'état d'un parc de tracteurs et de remorques, de suivre les attelages actifs et leur historique, de gérer les équipes opérationnelles avec une politique fine de permissions (héritée et modernisée depuis le projet *Vazy*), et de déclarer rapidement les pannes et incidents.
 
 Le périmètre de la **Phase 1** couvre :
 1. **Socle Technique & Déploiement Continu** : Monorepo/Fullstack Hono + Drizzle ORM + React 19 (Vite) + PostgreSQL 16 dédié sur Dokploy Pulsation, avec auto-deploy sur push vers `prod`.
@@ -22,7 +22,7 @@ Le périmètre de la **Phase 1** couvre :
    - Séparation physique entre `tractors` (tracteurs routiers avec kilométrage, échéance vidange) et `trailers` (remorques typées : `BENNE`, `PLATEAU`, `CITERNE`, etc.).
    - Table `couplings` gérant l'attelage actif (`#ORD-XXXX`) ainsi que l'historique complet d'attelage/désattelage.
 5. **Import Excel & Initialisation (Seed)** :
-   - Pipeline d'importation natif prenant en charge le format de fichier `LISTE DE CAMIONS.xlsx` (146 ensembles répartis sur *WEST AFRICA LOGISTICS* et *SOYAK*).
+   - Pipeline d'importation natif prenant en charge le format de fichier `LISTE DE CAMIONS.xlsx` (146 ensembles répartis sur *DÉMO TRANSPORTS A* et *DÉMO LOGISTIQUE B*).
 
 ---
 
@@ -45,7 +45,7 @@ Le périmètre de la **Phase 1** couvre :
 
 - **`organizations`** :
   - `id` (UUID PK)
-  - `name` (TEXT NOT NULL, ex: `"West Africa Logistics"`)
+  - `name` (TEXT NOT NULL, ex: `"Démo Transports A"`)
   - `slug` (TEXT UNIQUE NOT NULL, ex: `"west-africa-logistics"`)
   - `subscription_status` (TEXT NOT NULL DEFAULT `'active'` — `'active' | 'suspended'`)
   - `created_at` (TIMESTAMPTZ DEFAULT NOW())
@@ -81,7 +81,7 @@ Le périmètre de la **Phase 1** couvre :
   - `organization_id` (UUID FK -> `organizations.id` ON DELETE CASCADE, nullable pour un Super Admin global)
   - `team_id` (UUID FK -> `teams.id` ON DELETE SET NULL, nullable)
   - `phone` (TEXT UNIQUE NOT NULL, normalisé sans espaces, ex: `+221771234567` ou `0612345678`)
-  - `email` (TEXT, optionnel, utile pour l'affichage admin ex: `a.diallo@wal.com`)
+  - `email` (TEXT, optionnel, utile pour l'affichage admin ex: `admin@demo.invalid`)
   - `pin_hash` (TEXT NOT NULL, hachage sécurisé du code PIN à 4 chiffres)
   - `first_name` (TEXT NOT NULL)
   - `last_name` (TEXT NOT NULL)
@@ -102,7 +102,7 @@ Le périmètre de la **Phase 1** couvre :
 - **`tractors`** (Tracteurs) :
   - `id` (UUID PK)
   - `organization_id` (UUID FK -> `organizations.id` ON DELETE CASCADE)
-  - `plate_number` (TEXT NOT NULL, ex: `"5895 CAT"`)
+  - `plate_number` (TEXT NOT NULL, ex: `"DEMO-T-101"`)
   - `brand_model` (TEXT, ex: `"VOLVO FH16"`)
   - `status` (TEXT NOT NULL DEFAULT `'in_service'` — `'in_service' | 'breakdown' | 'maintenance'`)
   - `mileage_km` (INTEGER NOT NULL DEFAULT 0)
@@ -113,7 +113,7 @@ Le périmètre de la **Phase 1** couvre :
 - **`trailers`** (Remorques) :
   - `id` (UUID PK)
   - `organization_id` (UUID FK -> `organizations.id` ON DELETE CASCADE)
-  - `plate_number` (TEXT NOT NULL, ex: `"5910 CAT"`)
+  - `plate_number` (TEXT NOT NULL, ex: `"DEMO-R-201"`)
   - `trailer_type` (TEXT NOT NULL DEFAULT `'BENNE'` — `'BENNE' | 'PLATEAU' | 'CITERNE' | 'FRIGO' | 'AUTRE'`)
   - `status` (TEXT NOT NULL DEFAULT `'in_service'` — `'in_service' | 'breakdown' | 'maintenance'`)
   - `created_at` (TIMESTAMPTZ DEFAULT NOW())

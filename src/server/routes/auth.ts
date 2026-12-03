@@ -12,51 +12,32 @@ import {
   type AuthContextVariables,
 } from '../auth/middleware.js';
 import type { OrganizationDTO } from '../../shared/types.js';
+import { isDemoMode, getDemoPin } from '../config.js';
+import { DEMO_ORGS, DEMO_USERS } from '../db/demo-accounts.js';
 
 export const authRouter = new Hono<{ Variables: AuthContextVariables }>();
 
 /**
- * Comptes de démonstration pour la connexion rapide en 1-clic
+ * Comptes de démonstration pour la connexion rapide en 1-clic.
+ * Réservé au mode démo (DEMO_MODE=true) : 404 sinon, pour ne rien exposer en production.
  */
 authRouter.get('/demo-accounts', (c) => {
-  return c.json([
-    {
-      role: 'SUPER_ADMIN',
-      name: 'Sylvain SuperAdmin (Local)',
-      phone: '+221 77 000 00 00',
-      rawPhone: '+221770000000',
-      organization: 'Toutes les organisations',
-      badge: 'SUPER ADMIN [LOCAL]',
-      pin: '1234',
-    },
-    {
-      role: 'ORG_ADMIN',
-      name: 'Mamadou Ba',
-      phone: '+221 77 123 45 67',
-      rawPhone: '+221771234567',
-      organization: 'SAHEL TRANS EXPRESS (LOCAL)',
-      badge: 'ADMIN SAHEL [LOCAL]',
-      pin: '1234',
-    },
-    {
-      role: 'ORG_ADMIN',
-      name: 'Ousmane Cissé',
-      phone: '+221 77 222 33 44',
-      rawPhone: '+221772223344',
-      organization: 'DAKAR LOGISTICS MOCK (LOCAL)',
-      badge: 'ADMIN DAKAR LOG [LOCAL]',
-      pin: '1234',
-    },
-    {
-      role: 'MEMBER',
-      name: 'Fatou Sow',
-      phone: '+221 78 987 65 43',
-      rawPhone: '+221789876543',
-      organization: 'SAHEL TRANS EXPRESS (LOCAL)',
-      badge: 'TERRAIN SAHEL [LOCAL]',
-      pin: '1234',
-    },
-  ]);
+  if (!isDemoMode()) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  const pin = getDemoPin();
+  return c.json(
+    DEMO_USERS.map((u) => ({
+      role: u.role,
+      name: `${u.firstName} ${u.lastName}`,
+      phone: u.phone,
+      rawPhone: u.rawPhone,
+      organization: u.org ? DEMO_ORGS[u.org].name : 'Toutes les organisations',
+      badge: u.badge,
+      pin,
+    }))
+  );
 });
 
 /**

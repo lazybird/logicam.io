@@ -74,3 +74,23 @@ export function verifyPin(pin: string, storedHash: string): boolean {
     return false;
   }
 }
+
+/** PIN triviaux refusés à la création/réinitialisation (hors mode démo). */
+const WEAK_PINS = new Set([
+  '0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999',
+  '1234', '4321', '2345', '3456', '4567', '5678', '6789', '0123', '1212', '2580',
+]);
+
+/**
+ * Valide un PIN fourni lors de la création ou de la réinitialisation d'un compte.
+ * Retourne un message d'erreur, ou null si le PIN est acceptable.
+ * Il n'existe PLUS de PIN par défaut : le PIN doit toujours être fourni explicitement.
+ */
+export function validateNewPin(pin: unknown, opts: { allowWeak?: boolean } = {}): string | null {
+  const value = typeof pin === 'string' || typeof pin === 'number' ? String(pin).trim() : '';
+  if (!/^\d{4}$/.test(value)) return 'Le code PIN doit comporter exactement 4 chiffres';
+  if (!opts.allowWeak && WEAK_PINS.has(value)) {
+    return 'Code PIN trop simple : choisissez un code moins prévisible (ex. pas 1234, 0000, 1111…)';
+  }
+  return null;
+}

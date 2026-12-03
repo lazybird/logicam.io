@@ -2073,7 +2073,7 @@ export const FleetDashboard: React.FC = () => {
                         type="text"
                         value={newPlate}
                         onChange={(e) => setNewPlate(e.target.value)}
-                        placeholder="Ex: 5895 CAT"
+                        placeholder="Ex: 1234 AB"
                         required
                         className="bg-surface border border-[#334155] rounded py-1.5 px-3 text-on-surface focus:outline-none focus:border-[#ff8c00]"
                       />
@@ -2165,7 +2165,7 @@ export const FleetDashboard: React.FC = () => {
                       type="text"
                       value={newPlate}
                       onChange={(e) => setNewPlate(e.target.value)}
-                      placeholder="Ex: 5895 CAT"
+                      placeholder="Ex: 1234 AB"
                       required
                       className="bg-[#020617] border border-[#334155] rounded py-2 px-3 text-on-surface focus:outline-none focus:border-[#ff8c00]"
                     />
