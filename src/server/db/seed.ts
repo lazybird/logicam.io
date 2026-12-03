@@ -35,6 +35,28 @@ export async function ensureSeedData(): Promise<void> {
   // S'assurer que le schéma de tables existe
   await ensureSchema();
 
+  // Option de réinitialisation complète de la base de démo (uniquement si DEMO_MODE=true)
+  if (process.env.RESET_DEMO_DB === 'true') {
+    console.log('🧹 RESET_DEMO_DB=true détecté (DEMO_MODE actif) : purge complète des tables avant re-seed...');
+    await pool.query(`
+      TRUNCATE TABLE
+        sessions,
+        incidents,
+        couplings,
+        drivers,
+        tractors,
+        trailers,
+        garages,
+        breakdown_categories,
+        team_preferences,
+        team_capabilities,
+        users,
+        teams,
+        organizations
+      RESTART IDENTITY CASCADE
+    `);
+  }
+
   // 1. Vérification d'idempotence : s'il existe déjà des organisations, ne pas dupliquer
   const existingOrgs = await db.select().from(organizations);
   if (existingOrgs.length > 0) {
