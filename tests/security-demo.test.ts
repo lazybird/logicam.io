@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDemoMode, getDemoPin } from '../src/server/config.js';
 import { validateNewPin } from '../src/server/auth/pin.js';
-import { DEMO_USERS, DEMO_ORGS } from '../src/server/db/demo-accounts.js';
+import { DEMO_USERS, DEMO_ORGS, DEMO_TEAM_CAPABILITIES, DEMO_TEAM_NAME } from '../src/server/db/demo-accounts.js';
 
 describe('isDemoMode', () => {
   it('is false by default', () => {
@@ -65,5 +65,17 @@ describe('anonymisation', () => {
   it('the real fleet snapshot is no longer in the repository', () => {
     const file = path.resolve(process.cwd(), 'src/server/db/seed-data/initial-fleet.json');
     expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('demo accounts have restricted MEMBER role without destructive capabilities', () => {
+    for (const u of DEMO_USERS) {
+      expect(u.role).toBe('MEMBER');
+      expect(u.org).not.toBeNull();
+      expect(u.teamName).toBe(DEMO_TEAM_NAME);
+    }
+    expect(DEMO_TEAM_CAPABILITIES).not.toContain('fleet:manage');
+    expect(DEMO_TEAM_CAPABILITIES).not.toContain('fleet:import');
+    expect(DEMO_TEAM_CAPABILITIES).not.toContain('members:manage');
+    expect(DEMO_TEAM_CAPABILITIES).not.toContain('settings:manage');
   });
 });

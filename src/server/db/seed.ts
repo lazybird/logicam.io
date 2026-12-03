@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { eq, and } from 'drizzle-orm';
 import { db, pool } from './index.js';
 import { ensureSchema } from './migrate.js';
 import {
@@ -19,7 +20,75 @@ import { hashPin, normalizePhone } from '../auth/pin.js';
 import type { VehicleStatus, TrailerType } from '../../shared/types.js';
 import { DEFAULT_INCIDENT_CATALOG } from '../../shared/incident-catalog.js';
 import { isDemoMode, getDemoPin } from '../config.js';
-import { DEMO_ORGS, DEMO_USERS, type DemoOrgKey } from './demo-accounts.js';
+import {
+  DEMO_ORGS,
+  DEMO_TEAM_CAPABILITIES,
+  DEMO_TEAM_NAME,
+  DEMO_USERS,
+  type DemoOrgKey,
+} from './demo-accounts.js';
+
+/**
+ * Synchronise l'équipe et les comptes de démonstration sur une base déjà initialisée
+ * (ex: rétrogradation du compte démo sans avoir à purger toute la base).
+ */
+async function syncDemoAccounts(existingOrgs: Array<{ id: string; slug: string }>): Promise<void> {
+  const orgByKey: Partial<Record<DemoOrgKey, string>> = {};
+  for (const [key, orgDef] of Object.entries(DEMO_ORGS) as Array<[DemoOrgKey, { slug: string }]>) {
+    const found = existingOrgs.find((o) => o.slug === orgDef.slug);
+    if (found) orgByKey[key] = found.id;
+  }
+
+  const sahelOrgId = orgByKey.sahel;
+  if (!sahelOrgId) return;
+
+  // S'assurer que l'équipe Démo existe avec exactement DEMO_TEAM_CAPABILITIES
+  let [demoTeam] = await db
+    .select()
+    .from(teams)
+    .where(and(eq(teams.organizationId, sahelOrgId), eq(teams.name, DEMO_TEAM_NAME)))
+    .limit(1);
+
+  if (!demoTeam) {
+    [demoTeam] = await db
+      .insert(teams)
+      .values({
+        organizationId: sahelOrgId,
+        name: DEMO_TEAM_NAME,
+        description: 'Accès démonstration interactif sans droits destructeurs',
+      })
+      .returning();
+
+    await db.insert(teamPreferences).values([
+      { teamId: demoTeam.id, preferenceKey: 'default_view', preferenceValue: 'dashboard' },
+      { teamId: demoTeam.id, preferenceKey: 'menu:excluded_items', preferenceValue: '["settings"]' },
+    ]);
+  }
+
+  await db.delete(teamCapabilities).where(eq(teamCapabilities.teamId, demoTeam.id));
+  for (const cap of DEMO_TEAM_CAPABILITIES) {
+    await db.insert(teamCapabilities).values({ teamId: demoTeam.id, capability: cap });
+  }
+
+  // Mettre à jour chaque utilisateur démo existant (rôle, org, équipe, profil)
+  for (const demoUser of DEMO_USERS) {
+    const normalizedPhone = normalizePhone(demoUser.rawPhone);
+    const targetOrgId = demoUser.org ? orgByKey[demoUser.org] ?? null : null;
+    const targetTeamId = demoUser.teamName === DEMO_TEAM_NAME ? demoTeam.id : null;
+
+    await db
+      .update(users)
+      .set({
+        role: demoUser.role,
+        organizationId: targetOrgId,
+        teamId: targetTeamId,
+        firstName: demoUser.firstName,
+        lastName: demoUser.lastName,
+        email: demoUser.email,
+      })
+      .where(eq(users.phone, normalizedPhone));
+  }
+}
 
 /**
  * Seed de démonstration (données 100 % fictives).
@@ -65,7 +134,8 @@ export async function ensureSeedData(): Promise<void> {
       RESTART IDENTITY CASCADE
     `);
   } else if (existingOrgs.length > 0) {
-    console.log(`ℹ️ Base de données déjà initialisée (${existingOrgs.length} organisations de démo trouvées). Seed ignoré.`);
+    await syncDemoAccounts(existingOrgs);
+    console.log(`ℹ️ Base de données déjà initialisée (${existingOrgs.length} organisations de démo trouvées). Comptes démo synchronisés.`);
     return;
   }
 
@@ -84,6 +154,15 @@ export async function ensureSeedData(): Promise<void> {
 
   // 3. Configuration des Équipes pour chaque organisation
   const teamConfigs = [
+    {
+      name: DEMO_TEAM_NAME,
+      description: 'Accès démonstration interactif sans droits destructeurs',
+      capabilities: [...DEMO_TEAM_CAPABILITIES],
+      preferences: {
+        default_view: 'dashboard',
+        'menu:excluded_items': '["settings"]',
+      },
+    },
     {
       name: 'Exploitation',
       description: 'Gestion quotidienne des plannings, attelages et mouvements',

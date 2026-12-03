@@ -33,14 +33,14 @@ describe('Hono API Routes & Multi-Tenant Security', () => {
       expect(res.status).toBe(404);
     });
 
-    it('returns a single fictitious SUPER_ADMIN demo account when DEMO_MODE=true', async () => {
+    it('returns a single fictitious MEMBER demo account when DEMO_MODE=true', async () => {
       process.env.DEMO_MODE = 'true';
       const res = await app.request('/api/auth/demo-accounts');
       expect(res.status).toBe(200);
       const accounts = await res.json();
       expect(Array.isArray(accounts)).toBe(true);
       expect(accounts.length).toBe(1);
-      expect(accounts[0].role).toBe('SUPER_ADMIN');
+      expect(accounts[0].role).toBe('MEMBER');
     });
 
     it('returns accounts when NODE_ENV=demo', async () => {
