@@ -5,7 +5,7 @@
  *
  * Utilisées uniquement quand DEMO_MODE=true (ou NODE_ENV=demo).
  */
-import type { UserRole } from '../../shared/types.js';
+import type { Capability, UserRole } from '../../shared/types.js';
 
 export type DemoOrgKey = 'sahel' | 'dakar';
 
@@ -13,6 +13,23 @@ export const DEMO_ORGS: Record<DemoOrgKey, { name: string; slug: string }> = {
   sahel: { name: 'DÉMO TRANSPORTS SAHEL', slug: 'demo-transports-sahel' },
   dakar: { name: 'DÉMO LOGISTIQUE DAKAR', slug: 'demo-logistique-dakar' },
 };
+
+export const DEMO_TEAM_NAME = 'Démo';
+
+/**
+ * Capabilities accordées au compte démo : lecture + parcours métier interactifs
+ * (déclaration/suivi de pannes, modification d'attelages), sans aucune action
+ * destructive (pas de gestion/import de flotte, pas de gestion des membres ni
+ * des paramètres, pas d'accès SUPER_ADMIN).
+ */
+export const DEMO_TEAM_CAPABILITIES: readonly Capability[] = [
+  'fleet:read',
+  'incidents:read',
+  'incidents:create',
+  'incidents:manage',
+  'couplings:change',
+  'members:read',
+] as const;
 
 export interface DemoUser {
   role: UserRole;
@@ -31,20 +48,20 @@ export interface DemoUser {
 }
 
 /**
- * Un SEUL compte démo : SUPER_ADMIN.
- * C'est le rôle le plus complet pour une démo : accès à toutes les pages
- * (flotte, attelages, maintenance, équipes, membres, administration) et
- * sélecteur d'organisations pour basculer entre les deux flottes de démo.
+ * Un SEUL compte démo : MEMBER rattaché à l'équipe « Démo » de DÉMO TRANSPORTS SAHEL.
+ * Permet d'explorer l'application et de tester les parcours métier sans pouvoir
+ * altérer la structure du parc, des utilisateurs ou des organisations.
  */
 export const DEMO_USERS: DemoUser[] = [
   {
-    role: 'SUPER_ADMIN',
-    org: null,
-    firstName: 'Super',
-    lastName: 'Admin Démo',
+    role: 'MEMBER',
+    org: 'sahel',
+    teamName: DEMO_TEAM_NAME,
+    firstName: 'Compte',
+    lastName: 'Démo',
     rawPhone: '+221****0000',
     phone: '+221 77 000 00 00',
-    email: 'super.admin@demo.invalid',
-    badge: 'SUPER ADMIN [DÉMO]',
+    email: 'demo@demo.invalid',
+    badge: 'DÉMO',
   },
 ];
