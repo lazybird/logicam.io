@@ -7,6 +7,7 @@ import { app } from './app.js';
 import { ensureSchema } from './db/migrate.js';
 import { ensureSeedData } from './db/seed.js';
 import { ensureBootstrapAdmin } from './db/bootstrap.js';
+import { createIndexHtmlHandler, getUmamiConfig } from './analytics.js';
 
 dotenv.config();
 
@@ -27,8 +28,13 @@ async function bootstrap() {
   const clientDist = path.resolve(process.cwd(), 'dist/client');
   if (fs.existsSync(clientDist)) {
     console.log(`📦 Fichiers frontend détectés dans ${clientDist}, activation du mode SPA.`);
+    // index.html est servi par Hono pour y injecter le script Umami (UMAMI_SCRIPT_URL / UMAMI_WEBSITE_ID)
+    const indexHandler = createIndexHtmlHandler(path.join(clientDist, 'index.html'));
+    app.get('/', indexHandler);
+    app.get('/index.html', indexHandler);
     app.use('/*', serveStatic({ root: './dist/client' }));
-    app.get('*', serveStatic({ path: './dist/client/index.html' }));
+    app.get('*', indexHandler);
+    console.log(getUmamiConfig() ? '📈 Umami activé.' : 'ℹ️ Umami désactivé (UMAMI_SCRIPT_URL / UMAMI_WEBSITE_ID non définis ou invalides).');
   }
 
   // 3. Lancement du serveur Hono
