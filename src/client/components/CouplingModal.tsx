@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Link2, Truck, AlertTriangle } from 'lucide-react';
 import { api } from '../lib/api';
 import type { TractorDTO, TrailerDTO, DriverDTO } from '../../shared/types';
@@ -33,17 +33,17 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [driverList, setDriverList] = useState<DriverDTO[]>(drivers);
+
+  // Synchronisation des chauffeurs
+  useEffect(() => {
+    setDriverList(drivers);
+  }, [drivers]);
+
   // Fermeture par touche Échap
   useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
-
-  const [driverList, setDriverList] = useState<DriverDTO[]>(drivers);
-
-  // Synchronisation des chauffeurs
-  React.useEffect(() => {
-    setDriverList(drivers);
-  }, [drivers]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
   const tractorOptions: SearchableSelectOption[] = tractors.map((t) => ({
     id: t.id,
     label: t.plateNumber,
-    badge: t.isCoupled ? 'Attelé' : 'DISPO',
+    badge: t.isCoupled ? 'Attelé' : 'Disponible',
     badgeColor: t.isCoupled ? 'amber' : 'emerald',
     subLabel: t.brandModel || undefined,
   }));
@@ -90,7 +90,7 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
   const trailerOptions: SearchableSelectOption[] = trailers.map((tr) => ({
     id: tr.id,
     label: tr.plateNumber,
-    badge: tr.isCoupled ? 'Attelée' : 'DISPO',
+    badge: tr.isCoupled ? 'Attelé' : 'Disponible',
     badgeColor: tr.isCoupled ? 'amber' : 'emerald',
     subLabel: `Type: ${tr.trailerType}`,
   }));
@@ -98,7 +98,7 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
   const driverOptions: SearchableSelectOption[] = driverList.map((d) => ({
     id: d.id,
     label: d.fullName,
-    badge: d.isAssigned ? 'En mission' : 'DISPO',
+    badge: d.isAssigned ? 'En mission' : 'Disponible',
     badgeColor: d.isAssigned ? 'amber' : 'emerald',
     subLabel: d.phone ? `Tél: ${d.phone}` : undefined,
   }));
@@ -124,14 +124,14 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
         <div className="p-4 bg-surface-container border-b border-[#334155] rounded-t-xl flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Link2 className="w-5 h-5 text-primary" />
-            <h2 className="font-mono text-base font-bold text-on-surface">
-              Nouvel Attelage / Changement
+            <h2 className="font-sans text-base font-bold text-on-surface">
+              Nouvel attelage
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-on-surface-variant hover:text-on-surface p-1 rounded hover:bg-surface-variant"
+            className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg hover:bg-surface-variant transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -204,16 +204,19 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
 
           {/* N° d'ordre personnalisé */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-mono text-xs uppercase tracking-wider text-on-surface">
-              N° d'Ordre (laisser vide pour auto-génération)
+            <label className="font-sans text-sm font-medium text-on-surface">
+              N° d'ordre (optionnel)
             </label>
             <input
               type="text"
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="Ex: #ORD-9930"
-              className="bg-[#020617] border border-[#334155] rounded text-on-surface font-mono text-xs py-2.5 px-3 focus:outline-none focus:border-[#ff8c00]"
+              className="bg-[#020617] border border-[#334155] rounded-lg text-on-surface font-mono text-sm py-2.5 px-3 placeholder:text-slate-400 focus:outline-none focus:border-[#ff8c00] transition-colors"
             />
+            <span className="font-sans text-xs text-slate-400">
+              Généré automatiquement si vide
+            </span>
           </div>
 
           {/* Actions */}
@@ -222,17 +225,17 @@ export const CouplingModal: React.FC<CouplingModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 border border-[#334155] rounded font-mono text-xs text-on-surface-variant hover:bg-surface-variant transition-colors"
+              className="px-4 py-2 border border-[#334155] rounded-lg font-sans text-sm font-medium text-on-surface-variant hover:bg-surface-variant transition-colors"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !selectedTractorId || !selectedTrailerId}
-              className="px-5 py-2 bg-[#ff8c00] hover:bg-[#ff8c00]/90 text-black font-mono text-xs font-semibold rounded flex items-center gap-2 transition-all disabled:opacity-50"
+              className="px-5 py-2 bg-[#ff8c00] hover:bg-[#ff8c00]/90 text-[#0f172a] font-sans text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50"
             >
               <Truck className="w-4 h-4" />
-              <span>{isSubmitting ? 'Attelage en cours...' : 'Valider l’Attelage'}</span>
+              <span>{isSubmitting ? 'Attelage en cours...' : 'Valider l’attelage'}</span>
             </button>
           </div>
         </form>

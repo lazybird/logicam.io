@@ -18,6 +18,7 @@ import {
   User,
   ChevronRight,
   ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth, useTeamPolicy } from '../context/AuthContext';
@@ -81,6 +82,7 @@ export const FleetDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'couplings' | 'unassigned'>('couplings');
   const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(new Set());
   const [expandedUnassignedIds, setExpandedUnassignedIds] = useState<Set<string>>(new Set());
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const toggleRowExpanded = (id: string) => {
     setExpandedRowIds((prev) => {
@@ -407,71 +409,43 @@ export const FleetDashboard: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 p-4 md:p-6 lg:p-8 flex flex-col gap-6">
-      {/* Barre d'en-tête & Actions principales */}
+    <div className="flex-1 p-4 md:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+      {/* Barre d'en-tête & Action principale */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="font-mono text-2xl font-bold text-on-surface flex items-center gap-2">
-            <span>État du Parc</span>
-            {currentOrg && (
-              <span className="text-sm font-normal text-on-surface-variant font-mono">
-                — {currentOrg.name}
-              </span>
-            )}
+          <h1 className="font-sans text-2xl font-semibold text-slate-100 tracking-tight">
+            État de la flotte
           </h1>
-          <p className="text-xs text-on-surface-variant mt-0.5">
-            Supervision opérationnelle des attelages tracteurs-remorques en temps réel
+          <p className="text-sm text-slate-400 mt-0.5">
+            Suivi quotidien de vos camions, pannes et entretiens.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Bouton rafraîchir */}
-          <button
-            type="button"
-            onClick={loadFleet}
-            disabled={loading}
-            className="p-2 rounded border border-[#334155] hover:bg-surface-variant text-on-surface-variant hover:text-on-surface transition-colors"
-            title="Rafraîchir"
-            aria-label="Rafraîchir l'état du parc"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-
-          {/* Import Excel */}
+          {/* Input caché pour l'import Excel */}
           {can('fleet:import') && (
-            <>
-              <input
-                type="file"
-                ref={fileInputRef}
-                accept=".xlsx"
-                onChange={handleExcelUpload}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={importing}
-                className="px-3 py-2 border border-[#334155] hover:border-primary rounded font-mono text-xs text-on-surface hover:text-primary transition-colors flex items-center gap-2 bg-surface-container"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                <span>{importing ? 'Import en cours...' : 'Importer Excel'}</span>
-              </button>
-            </>
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept=".xlsx"
+              onChange={handleExcelUpload}
+              className="hidden"
+            />
           )}
 
-          {/* Ajouter un véhicule */}
+          {/* Action secondaire : Ajouter un véhicule */}
           {can('fleet:manage') && (
             <button
               type="button"
               onClick={() => setIsAddVehicleOpen(true)}
-              className="px-3 py-2 border border-[#334155] hover:border-primary rounded font-mono text-xs text-on-surface hover:text-primary transition-colors flex items-center gap-2 bg-surface-container"
+              className="px-3.5 py-2 border border-slate-700 hover:border-slate-500 rounded-lg font-sans text-sm font-medium text-slate-200 hover:bg-slate-800/70 transition-colors flex items-center gap-2 bg-slate-900/60"
             >
-              <Plus className="w-4 h-4 text-primary" />
-              <span>Véhicule</span>
+              <Plus className="w-4 h-4 text-[#ffb77d]" />
+              <span>Ajouter un véhicule</span>
             </button>
           )}
 
-          {/* Nouvel Attelage */}
+          {/* Action primaire unique : Nouvel attelage */}
           {can('couplings:change') && (
             <button
               type="button"
@@ -480,30 +454,81 @@ export const FleetDashboard: React.FC = () => {
                 setPreselectedTrailerId(undefined);
                 setIsCouplingModalOpen(true);
               }}
-              className="px-4 py-2 bg-[#ff8c00] hover:bg-[#ff8c00]/90 text-black font-mono text-xs font-semibold rounded flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(255,140,0,0.3)]"
+              className="px-4 py-2 bg-[#ff8c00] hover:bg-[#ff9d26] text-slate-950 font-sans text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>NOUVEL ATTELAGE</span>
+              <span>Nouvel attelage</span>
             </button>
           )}
+
+          {/* Menu discret pour les actions secondaires (Actualiser, Importer Excel) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen((prev) => !prev)}
+              className="p-2 rounded-lg border border-slate-700/80 hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
+              title="Plus d'actions"
+              aria-label="Plus d'actions"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {moreMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setMoreMenuOpen(false)}
+                />
+                <div className="absolute right-0 mt-2 w-52 bg-[#131b2e] border border-slate-700/80 rounded-xl shadow-xl py-1.5 z-30">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      loadFleet();
+                    }}
+                    disabled={loading}
+                    className="w-full text-left px-3.5 py-2 text-sm text-slate-200 hover:bg-slate-800/80 flex items-center gap-2.5 transition-colors"
+                  >
+                    <RefreshCw className={`w-4 h-4 text-slate-400 ${loading ? 'animate-spin' : ''}`} />
+                    <span>Actualiser les données</span>
+                  </button>
+                  {can('fleet:import') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        fileInputRef.current?.click();
+                      }}
+                      disabled={importing}
+                      className="w-full text-left px-3.5 py-2 text-sm text-slate-200 hover:bg-slate-800/80 flex items-center gap-2.5 transition-colors"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                      <span>{importing ? 'Import en cours...' : 'Importer un fichier Excel'}</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Notification d'import */}
       {importNotice && (
-        <div className="p-3 bg-surface-container border border-primary/40 rounded text-xs font-mono flex items-center justify-between">
+        <div className="p-3.5 bg-[#131b2e] border border-[#ff8c00]/40 rounded-xl text-sm flex items-center justify-between text-slate-200">
           <span>{importNotice}</span>
           <button
             type="button"
             onClick={() => setImportNotice(null)}
-            className="text-on-surface-variant hover:text-on-surface"
+            className="text-slate-400 hover:text-slate-100 p-1"
+            aria-label="Fermer la notification"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* 3 Cartes KPIs Principales - Interactives (clic pour filtrer) */}
+      {/* 3 Cartes KPIs Principales - Cliquer pour filtrer */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* KPI 1 : En service */}
         <div
@@ -530,34 +555,34 @@ export const FleetDashboard: React.FC = () => {
           }}
           title={
             activeTab === 'couplings'
-              ? "Cliquer pour afficher les attelages en service"
-              : "Cliquer pour afficher les véhicules non attelés prêts"
+              ? "Cliquer pour afficher les camions en service"
+              : "Cliquer pour afficher les véhicules disponibles prêts"
           }
-          className={`bg-surface border rounded p-4 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-surface-variant/40 hover:border-[#4edea3]/50 select-none ${
+          className={`bg-[#131b2e] border rounded-xl p-5 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-[#19233b] select-none ${
             ((activeTab === 'couplings' && statusFilter === 'in_service' && !oilDueFilterOnly) ||
              (activeTab === 'unassigned' && unassignedStatusFilter === 'in_service'))
-              ? 'border-[#4edea3] ring-1 ring-[#4edea3]/40 shadow-[0_0_15px_rgba(78,222,163,0.15)]'
-              : 'border-[#334155]'
+              ? 'border-emerald-400/80 ring-2 ring-emerald-400/25'
+              : 'border-slate-800 hover:border-slate-700'
           }`}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#4edea3]"></div>
-          <div className="font-mono text-xs uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <span>Camions en service</span>
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400"></div>
+          <div className="text-sm font-medium text-slate-300 flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <span>En service</span>
               {((activeTab === 'couplings' && statusFilter === 'in_service' && !oilDueFilterOnly) ||
                 (activeTab === 'unassigned' && unassignedStatusFilter === 'in_service')) && (
-                <span className="text-[10px] px-1 rounded bg-[#4edea3]/20 text-[#4edea3] lowercase font-sans">
-                  filtre actif
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-medium">
+                  Actif
                 </span>
               )}
             </span>
-            <Truck className="w-4 h-4 text-[#4edea3]" />
+            <Truck className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="font-mono text-3xl font-bold text-on-surface">
+          <div className="font-mono tabular-nums text-3xl font-bold text-slate-100 mt-1">
             {data?.kpis.inServiceCouplings ?? 0}
           </div>
-          <div className="font-mono text-[11px] text-[#4edea3] flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <div className="text-xs text-slate-400 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>Sur {data?.kpis.totalCouplings ?? 0} attelages actifs</span>
           </div>
         </div>
@@ -587,34 +612,34 @@ export const FleetDashboard: React.FC = () => {
           }}
           title={
             activeTab === 'couplings'
-              ? "Cliquer pour afficher les attelages en panne"
-              : "Cliquer pour afficher les véhicules non attelés en panne"
+              ? "Cliquer pour afficher les camions en panne"
+              : "Cliquer pour afficher les véhicules disponibles en panne"
           }
-          className={`bg-surface border rounded p-4 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-surface-variant/40 hover:border-red-500/50 select-none ${
+          className={`bg-[#131b2e] border rounded-xl p-5 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-[#19233b] select-none ${
             ((activeTab === 'couplings' && statusFilter === 'breakdown' && !oilDueFilterOnly) ||
              (activeTab === 'unassigned' && unassignedStatusFilter === 'breakdown'))
-              ? 'border-red-500 ring-1 ring-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-              : 'border-[#334155]'
+              ? 'border-red-400/80 ring-2 ring-red-400/25'
+              : 'border-slate-800 hover:border-slate-700'
           }`}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#ffb4ab]"></div>
-          <div className="font-mono text-xs uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-400"></div>
+          <div className="text-sm font-medium text-slate-300 flex items-center justify-between">
+            <span className="flex items-center gap-2">
               <span>En panne</span>
               {((activeTab === 'couplings' && statusFilter === 'breakdown' && !oilDueFilterOnly) ||
                 (activeTab === 'unassigned' && unassignedStatusFilter === 'breakdown')) && (
-                <span className="text-[10px] px-1 rounded bg-red-950 text-red-300 border border-red-500/40 lowercase font-sans">
-                  filtre actif
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 font-medium">
+                  Actif
                 </span>
               )}
             </span>
-            <AlertTriangle className="w-4 h-4 text-[#ffb4ab]" />
+            <AlertTriangle className="w-4 h-4 text-red-400" />
           </div>
-          <div className="font-mono text-3xl font-bold text-[#ffb4ab]">
+          <div className="font-mono tabular-nums text-3xl font-bold text-red-300 mt-1">
             {data?.kpis.breakdownCouplings ?? 0}
           </div>
-          <div className="font-mono text-[11px] text-[#ffb4ab]">
-            Nécessite intervention immédiate
+          <div className="text-xs text-slate-400">
+            Demande une intervention rapide
           </div>
         </div>
 
@@ -643,123 +668,120 @@ export const FleetDashboard: React.FC = () => {
           }}
           title={
             activeTab === 'couplings'
-              ? "Cliquer pour afficher les attelages en maintenance"
-              : "Cliquer pour afficher les véhicules non attelés en maintenance"
+              ? "Cliquer pour afficher les camions en maintenance"
+              : "Cliquer pour afficher les véhicules disponibles en maintenance"
           }
-          className={`bg-surface border rounded p-4 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-surface-variant/40 hover:border-amber-500/50 select-none ${
+          className={`bg-[#131b2e] border rounded-xl p-5 flex flex-col gap-1.5 relative overflow-hidden cursor-pointer transition-all hover:bg-[#19233b] select-none ${
             ((activeTab === 'couplings' && statusFilter === 'maintenance' && !oilDueFilterOnly) ||
              (activeTab === 'unassigned' && unassignedStatusFilter === 'maintenance'))
-              ? 'border-amber-500 ring-1 ring-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.15)]'
-              : 'border-[#334155]'
+              ? 'border-amber-400/80 ring-2 ring-amber-400/25'
+              : 'border-slate-800 hover:border-slate-700'
           }`}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
-          <div className="font-mono text-xs uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-400"></div>
+          <div className="text-sm font-medium text-slate-300 flex items-center justify-between">
+            <span className="flex items-center gap-2">
               <span>En maintenance</span>
               {((activeTab === 'couplings' && statusFilter === 'maintenance' && !oilDueFilterOnly) ||
                 (activeTab === 'unassigned' && unassignedStatusFilter === 'maintenance')) && (
-                <span className="text-[10px] px-1 rounded bg-amber-950 text-amber-300 border border-amber-500/40 lowercase font-sans">
-                  filtre actif
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-medium">
+                  Actif
                 </span>
               )}
             </span>
             <Wrench className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="font-mono text-3xl font-bold text-amber-300">
+          <div className="font-mono tabular-nums text-3xl font-bold text-amber-300 mt-1">
             {data?.kpis.maintenanceCouplings ?? 0}
           </div>
-          <div className="font-mono text-[11px] text-on-surface-variant flex items-center justify-between">
-            <span>Intervention atelier prévue / en cours</span>
+          <div className="text-xs text-slate-400 flex items-center justify-between">
+            <span>Entretien prévu ou en cours</span>
             {(data?.kpis.oilChangesDueCount ?? 0) > 0 && (
-              <span className="text-amber-400/90 text-[10px] font-sans" title="Vidange à prévoir sous 5 000 km">
-                ({data?.kpis.oilChangesDueCount} vidange{(data?.kpis.oilChangesDueCount ?? 0) > 1 ? 's' : ''})
+              <span className="text-amber-300 text-[11px] font-medium" title="Vidange à prévoir sous 5 000 km">
+                {data?.kpis.oilChangesDueCount} vidange{(data?.kpis.oilChangesDueCount ?? 0) > 1 ? 's' : ''}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* Barre d'onglets épurée et compacte (incorporant l'état de la réserve opérationnelle) */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#334155] pb-1 pt-1 font-mono text-xs">
+      {/* Barre d'onglets épurée */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2">
           {/* Onglet Attelés */}
           <button
             type="button"
             onClick={() => setActiveTab('couplings')}
-            className={`px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
               activeTab === 'couplings'
-                ? 'bg-[#ff8c00] text-black font-semibold shadow-[0_0_10px_rgba(255,140,0,0.2)]'
-                : 'bg-surface border border-[#334155] text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/30'
+                ? 'bg-[#ff8c00]/15 text-[#ffb77d] border border-[#ff8c00]/40'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
             }`}
           >
-            <span>Attelés</span>
+            <span>Camions attelés</span>
             <span
-              className={`px-1.5 py-0.2 rounded text-[10px] ${
+              className={`px-2 py-0.5 rounded-full text-xs font-mono tabular-nums ${
                 activeTab === 'couplings'
-                  ? 'bg-black/20 text-black font-bold'
-                  : 'bg-surface-container-high text-on-surface-variant'
+                  ? 'bg-[#ff8c00]/20 text-[#ffb77d]'
+                  : 'bg-slate-800 text-slate-400'
               }`}
             >
               {data?.couplings.length ?? 0}
             </span>
           </button>
 
-          {/* Onglet Non attelés avec badge d'attelages prêts intégrés */}
+          {/* Onglet Non attelés */}
           <button
             type="button"
             onClick={() => setActiveTab('unassigned')}
-            className={`px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
               activeTab === 'unassigned'
-                ? 'bg-[#ff8c00] text-black font-semibold shadow-[0_0_10px_rgba(255,140,0,0.2)]'
-                : 'bg-surface border border-[#334155] text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/30'
+                ? 'bg-[#ff8c00]/15 text-[#ffb77d] border border-[#ff8c00]/40'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
             }`}
           >
-            <span>Non attelés</span>
+            <span>Véhicules disponibles</span>
             <span
-              className={`px-1.5 py-0.2 rounded text-[10px] ${
+              className={`px-2 py-0.5 rounded-full text-xs font-mono tabular-nums ${
                 activeTab === 'unassigned'
-                  ? 'bg-black/20 text-black font-bold'
-                  : 'bg-surface-container-high text-on-surface-variant'
+                  ? 'bg-[#ff8c00]/20 text-[#ffb77d]'
+                  : 'bg-slate-800 text-slate-400'
               }`}
             >
               {freeTractors.length + freeTrailers.length}
             </span>
 
-            {/* Badge compact de réserve opérationnelle directement dans l'onglet */}
-            {formableCouplings > 0 ? (
+            {formableCouplings > 0 && (
               <span
-                className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-sans ${
-                  activeTab === 'unassigned'
-                    ? 'bg-black/25 text-black font-semibold'
-                    : 'bg-emerald-950/60 border border-emerald-500/40 text-[#4edea3]'
-                }`}
-                title={`${formableCouplings} attelages composables immédiatement (${operationalFreeTractors.length} tracteurs & ${operationalFreeTrailers.length} remorques prêts)`}
+                className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 font-medium"
+                title={`${formableCouplings} attelages composables immédiatement`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>{formableCouplings} prêt{formableCouplings > 1 ? 's' : ''}</span>
+                {formableCouplings} prêt{formableCouplings > 1 ? 's' : ''}
               </span>
-            ) : operationalFreeTractors.length > 0 || operationalFreeTrailers.length > 0 ? (
-              <span
-                className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-sans ${
-                  activeTab === 'unassigned'
-                    ? 'bg-black/25 text-black font-semibold'
-                    : 'bg-amber-950/60 border border-amber-500/40 text-amber-300'
-                }`}
-                title="Véhicules disponibles en attente de complément"
-              >
-                <span>{operationalFreeTractors.length > 0 ? `${operationalFreeTractors.length} tracteur(s)` : `${operationalFreeTrailers.length} remorque(s)`}</span>
-              </span>
-            ) : null}
+            )}
           </button>
         </div>
 
-        {/* Indicateur discret si filtre appliqué */}
+        {/* Filtres actifs discrets */}
         {(statusFilter !== 'ALL' || trailerTypeFilter !== 'ALL' || oilDueFilterOnly || search.trim()) && (
-          <div className="flex items-center gap-2 text-[11px] font-sans text-on-surface-variant">
-            {/* Filtre Type Remorque actif */}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            {statusFilter !== 'ALL' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200">
+                <span>
+                  État : {statusFilter === 'in_service' ? 'En service' : statusFilter === 'breakdown' ? 'En panne' : 'En maintenance'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ALL')}
+                  className="hover:text-white"
+                  title="Effacer le filtre état"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
             {trailerTypeFilter !== 'ALL' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface border border-primary/40 text-primary text-[11px]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200">
                 <span>Type : {trailerTypeFilter}</span>
                 <button
                   type="button"
@@ -767,14 +789,12 @@ export const FleetDashboard: React.FC = () => {
                   className="hover:text-white"
                   title="Effacer le filtre type"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </span>
             )}
-
-            {/* Filtre Vidange urgente actif */}
             {oilDueFilterOnly && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
                 <span>Vidanges sous 5 000 km</span>
                 <button
                   type="button"
@@ -782,7 +802,7 @@ export const FleetDashboard: React.FC = () => {
                   className="hover:text-white"
                   title="Effacer le filtre vidange"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </span>
             )}
@@ -794,9 +814,9 @@ export const FleetDashboard: React.FC = () => {
                 setOilDueFilterOnly(false);
                 setSearch('');
               }}
-              className="text-[#ff8c00] hover:underline font-mono text-[10px]"
+              className="text-[#ffb77d] hover:underline text-xs font-medium ml-1"
             >
-              Réinitialiser
+              Tout afficher
             </button>
           </div>
         )}
@@ -804,58 +824,36 @@ export const FleetDashboard: React.FC = () => {
 
       {/* Vue Onglet 1 : Tableau des Attelages */}
       {activeTab === 'couplings' && (
-        <div className="bg-surface border border-[#334155] rounded flex flex-col flex-1 overflow-hidden">
-          {/* Barre de recherche et filtres de statut */}
-          <div className="p-3 bg-surface-container border-b border-[#334155] flex flex-col md:flex-row gap-3 items-center justify-between">
-            <div className="relative w-full md:max-w-md">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+        <div className="bg-[#131b2e] border border-slate-800 rounded-xl flex flex-col flex-1 overflow-hidden">
+          {/* Barre de recherche unique et claire */}
+          <div className="p-4 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher N° ordre, tracteur, remorque, chauffeur..."
-                className="w-full bg-[#020617] border border-[#334155] rounded pl-9 pr-3 py-1.5 font-mono text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-[#ff8c00]"
+                placeholder="Rechercher une plaque, un chauffeur, un n° d'ordre..."
+                className="w-full bg-[#0b1326] border border-slate-700/80 rounded-lg pl-10 pr-3.5 py-2 font-sans text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#ff8c00] transition-colors"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-              {(
-                [
-                  { id: 'ALL', label: 'Tous' },
-                  { id: 'in_service', label: 'En Service' },
-                  { id: 'breakdown', label: 'En Panne' },
-                  { id: 'maintenance', label: 'Maintenance' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`px-2.5 py-1 rounded font-mono text-xs whitespace-nowrap transition-colors ${
-                    statusFilter === tab.id
-                      ? 'bg-primary-container text-black font-semibold'
-                      : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-variant'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="text-xs text-slate-400 self-end sm:self-center">
+              {filteredCouplings.length} résultat{filteredCouplings.length > 1 ? 's' : ''} · Cliquez sur une ligne pour voir les détails
             </div>
           </div>
 
           {/* Tableau Unifié & Responsive avec Accordéon Interactif */}
           <div className="overflow-x-auto flex-1">
-            <table className="w-full text-left border-collapse font-mono text-xs">
-              <thead className="sticky top-0 bg-surface-container-highest border-b border-[#334155] z-10">
+            <table className="w-full text-left border-collapse font-sans text-sm">
+              <thead className="sticky top-0 bg-[#172036] border-b border-slate-800 z-10">
                 <tr>
-                  {/* Sur desktop (md+), colonne N° ORDRE complète */}
-                  <th className="hidden md:table-cell py-2.5 px-3 uppercase text-on-surface-variant font-medium">N° ORDRE</th>
-                  <th className="py-2.5 px-2.5 sm:px-3 uppercase text-on-surface-variant font-medium">TRACTEUR</th>
-                  <th className="py-2.5 px-2.5 sm:px-3 uppercase text-on-surface-variant font-medium">REMORQUE</th>
-                  {/* Colonnes masquées sur mobile (< md) car détaillées dans l'accordéon */}
-                  <th className="hidden md:table-cell py-2.5 px-3 uppercase text-on-surface-variant font-medium">TYPE</th>
-                  <th className="hidden md:table-cell py-2.5 px-3 uppercase text-on-surface-variant font-medium text-right">
-                    KILOMÉTRAGE
+                  <th className="hidden md:table-cell py-3 px-4 text-xs font-medium text-slate-400">N° ordre</th>
+                  <th className="py-3 px-3 sm:px-4 text-xs font-medium text-slate-400">Tracteur</th>
+                  <th className="py-3 px-3 sm:px-4 text-xs font-medium text-slate-400">Remorque</th>
+                  <th className="hidden md:table-cell py-3 px-4 text-xs font-medium text-slate-400">Type</th>
+                  <th className="hidden md:table-cell py-3 px-4 text-xs font-medium text-slate-400 text-right">
+                    Kilométrage
                   </th>
                 </tr>
               </thead>
