@@ -35,9 +35,18 @@ export async function ensureSeedData(): Promise<void> {
   // S'assurer que le schéma de tables existe
   await ensureSchema();
 
-  // Option de réinitialisation complète de la base de démo (uniquement si DEMO_MODE=true)
-  if (process.env.RESET_DEMO_DB === 'true') {
-    console.log('🧹 RESET_DEMO_DB=true détecté (DEMO_MODE actif) : purge complète des tables avant re-seed...');
+  // 1. Vérification d'idempotence : s'il existe déjà des organisations, vérifier
+  // qu'elles correspondent bien aux orgs de démo fictives (et pas à d'anciennes données réelles).
+  const existingOrgs = await db.select().from(organizations);
+  const demoSlugs = new Set(Object.values(DEMO_ORGS).map((o) => o.slug));
+  const hasNonDemoOrg = existingOrgs.some((o) => !demoSlugs.has(o.slug));
+
+  if (process.env.RESET_DEMO_DB === 'true' || hasNonDemoOrg) {
+    console.log(
+      hasNonDemoOrg
+        ? '🧹 Données non-démo détectées en mode DEMO_MODE : purge complète et re-seed fictif...'
+        : '🧹 RESET_DEMO_DB=true détecté (DEMO_MODE actif) : purge complète des tables avant re-seed...'
+    );
     await pool.query(`
       TRUNCATE TABLE
         sessions,
@@ -55,12 +64,8 @@ export async function ensureSeedData(): Promise<void> {
         organizations
       RESTART IDENTITY CASCADE
     `);
-  }
-
-  // 1. Vérification d'idempotence : s'il existe déjà des organisations, ne pas dupliquer
-  const existingOrgs = await db.select().from(organizations);
-  if (existingOrgs.length > 0) {
-    console.log(`ℹ️ Base de données déjà initialisée (${existingOrgs.length} organisations trouvées). Seed ignoré.`);
+  } else if (existingOrgs.length > 0) {
+    console.log(`ℹ️ Base de données déjà initialisée (${existingOrgs.length} organisations de démo trouvées). Seed ignoré.`);
     return;
   }
 
